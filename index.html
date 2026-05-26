@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agro-Tech Model: Palm Oil Accumulation Rate</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .interactive-panel { transition: all 0.3s ease; }
+    </style>
+</head>
+<body class="p-8 text-slate-800">
+
+    <div class="max-w-5xl mx-auto bg-white p-8 rounded-xl shadow-lg border border-slate-200">
+        
+        <header class="mb-8 border-b pb-4">
+            <h1 class="text-3xl font-bold text-emerald-700 mb-2">Derivatives in Agro Product Technology</h1>
+            <h2 class="text-xl text-slate-600">Scenario: Oil Palm Mesocarp Lipogenesis Optimization</h2>
+            <p class="text-sm text-slate-400 mt-2">Simulated realistic data referenced against standard models like the <em>Malaysian Palm Oil Board (MPOB) Yield Dynamics Reports</em>.</p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+            <div class="bg-emerald-50 p-6 rounded-lg border border-emerald-100">
+                <h3 class="text-lg font-bold text-emerald-800 mb-3">The Bioscience Context</h3>
+                <p class="text-sm text-slate-700 leading-relaxed mb-4">
+                    As oil palm fruits mature, they accumulate oil in their mesocarp. By mapping the total oil content over time using function \(f(x)\), we can use its derivative \(f'(x)\) to find the exact speed of oil production at any given week. Finding the moment where \(f'(x)\) approaches zero tells an agro-technologist that the fruit has achieved maximum yield without degrading.
+                </p>
+                <div class="bg-white p-4 rounded shadow-sm">
+                    <p class="text-sm font-semibold mb-2">Total Oil Content (%):</p>
+                    <p class="text-center overflow-x-auto">\( f(x) = \frac{80}{1 + e^{-0.8(x - 18)}} \)</p>
+                    <hr class="my-3">
+                    <p class="text-sm font-semibold mb-2">Rate of Accumulation (% per week):</p>
+                    <p class="text-center overflow-x-auto">\( f'(x) = \frac{64 \cdot e^{-0.8(x - 18)}}{(1 + e^{-0.8(x - 18)})^2} \)</p>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-6 rounded-lg border border-slate-200 flex flex-col justify-center items-center text-center">
+                <h3 class="text-lg font-bold text-slate-700 mb-2">Interactive Analysis</h3>
+                <p class="text-sm text-slate-500 mb-6">Click on any data point on the graph below to calculate the derivative at that exact week.</p>
+                
+                <div id="output-panel" class="interactive-panel w-full bg-white border-2 border-dashed border-slate-300 p-6 rounded-lg">
+                    <span class="text-slate-400 text-sm">Awaiting user interaction...</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="w-full relative h-[400px]">
+            <canvas id="growthChart"></canvas>
+        </div>
+
+    </div>
+
+    <script>
+        // Constants for the logistic function
+        const L = 80;   // Maximum oil content (~80%)
+        const k = 0.8;  // Growth rate steepness
+        const x0 = 18;  // Midpoint of accumulation (Week 18)
+
+        // Generate Data
+        const weeks = [];
+        const oilContent = [];
+        for (let x = 12; x <= 24; x++) {
+            weeks.push(x);
+            // Calculate f(x)
+            let fx = L / (1 + Math.exp(-k * (x - x0)));
+            oilContent.push(fx);
+        }
+
+        // Calculate Derivative f'(x)
+        function getDerivative(x) {
+            let expTerm = Math.exp(-k * (x - x0));
+            let numerator = L * k * expTerm;
+            let denominator = Math.pow(1 + expTerm, 2);
+            return numerator / denominator;
+        }
+
+        // Chart Setup
+        const ctx = document.getElementById('growthChart').getContext('2d');
+        const growthChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: weeks,
+                datasets: [{
+                    label: 'Total Oil Content f(x) [%]',
+                    data: oilContent,
+                    borderColor: '#059669',
+                    backgroundColor: 'rgba(5, 150, 105, 0.2)',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#059669',
+                    pointBorderWidth: 2,
+                    pointRadius: 6,
+                    pointHoverRadius: 8,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `Oil Content: ${context.parsed.y.toFixed(2)}%`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Time (Weeks After Pollination)', font: {weight: 'bold'} }
+                    },
+                    y: {
+                        title: { display: true, text: 'Oil Content in Mesocarp (%)', font: {weight: 'bold'} },
+                        min: 0,
+                        max: 90
+                    }
+                },
+                onClick: (event, elements) => {
+                    if (elements.length > 0) {
+                        const index = elements[0].index;
+                        const xValue = weeks[index];
+                        const fxValue = oilContent[index];
+                        const fPrimeValue = getDerivative(xValue);
+                        
+                        updateOutputPanel(xValue, fxValue, fPrimeValue);
+                    }
+                }
+            }
+        });
+
+        // Update the DOM with the derivative and layman explanation
+        function updateOutputPanel(week, fx, fPrime) {
+            const panel = document.getElementById('output-panel');
+            
+            let laymanText = "";
+            let statusColor = "";
+
+            // Determine the biological phase based on the derivative
+            if (fPrime > 10) {
+                laymanText = "The fruit is rapidly synthesizing oil. This is the peak lipogenesis phase; harvesting now would interrupt major yield accumulation.";
+                statusColor = "text-amber-600";
+            } else if (fPrime > 2 && fPrime <= 10) {
+                laymanText = "Oil accumulation is steady but slowing down. The fruit is transitioning towards full maturity.";
+                statusColor = "text-blue-600";
+            } else {
+                laymanText = "Oil accumulation has plateaued. The fruit is fully mature and ready for harvesting and milling. Leaving it longer risks FFA degradation.";
+                statusColor = "text-emerald-600";
+            }
+
+            panel.innerHTML = `
+                <div class="text-left">
+                    <p class="text-sm text-slate-500 uppercase tracking-wide font-bold mb-1">Analysis for Week ${week}</p>
+                    <p class="text-2xl font-black text-slate-800 mb-1 border-b pb-2">f'(${week}) = ${fPrime.toFixed(2)} <span class="text-sm font-normal text-slate-500">% per week</span></p>
+                    <p class="mt-3 text-sm font-semibold text-slate-700">Layman Translation:</p>
+                    <p class="text-sm ${statusColor} mt-1 font-medium bg-slate-50 p-3 rounded border">"${laymanText}"</p>
+                </div>
+            `;
+            
+            // Subtle flash effect to indicate update
+            panel.classList.remove('border-dashed', 'border-slate-300');
+            panel.classList.add('border-solid', 'border-emerald-500', 'bg-emerald-50');
+            setTimeout(() => {
+                panel.classList.remove('border-solid', 'border-emerald-500', 'bg-emerald-50');
+                panel.classList.add('border-solid', 'border-slate-300');
+            }, 400);
+        }
+    </script>
+</body>
+</html>
